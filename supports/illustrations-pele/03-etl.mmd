@@ -1,0 +1,13 @@
+flowchart LR
+    %% Trois formats d’entrée et les cinq colonnes exportées par le lab J3.
+    Bastille["Bastille<br/>CSV latin-1, point-virgule"]
+    Pigalle["Pigalle<br/>CSV UTF-8, virgule"]
+    Batignolles["Batignolles<br/>JSON Lines, instant UTC"]
+    Commun["Schéma commun<br/>horodatage, borne_id, carte<br/>credits, score"]
+
+    Bastille -->|Réunir date et heure| Commun
+    Pigalle -->|Normaliser les codes| Commun
+    Batignolles -->|Convertir en heure de Paris| Commun
+
+    classDef cible fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+    class Commun cible

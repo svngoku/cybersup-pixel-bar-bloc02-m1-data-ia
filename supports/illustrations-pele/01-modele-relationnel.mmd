@@ -1,0 +1,29 @@
+erDiagram
+  direction LR
+  BAR ||..o{ BORNE : accueille
+  JEU ||..o{ BORNE : équipe
+  BORNE ||..o{ PARTIE : enregistre
+  JOUEUR |o..o{ PARTIE : joue
+
+  BAR {
+    TEXT bar_id PK
+    TEXT nom
+  }
+  JEU {
+    TEXT jeu_id PK
+    TEXT titre
+  }
+  BORNE {
+    TEXT borne_id PK
+    TEXT bar_id FK
+    TEXT jeu_id FK
+  }
+  PARTIE {
+    INTEGER partie_id PK
+    TEXT borne_id FK
+    TEXT carte FK "facultative"
+  }
+  JOUEUR {
+    TEXT carte PK
+    TEXT pseudo
+  }

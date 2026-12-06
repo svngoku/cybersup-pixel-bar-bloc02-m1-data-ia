@@ -1,0 +1,22 @@
+flowchart LR
+    %% dim_date est partagée ; le chemin vers le bar dépend du fait.
+    Borne["dim_borne<br/>Colonne bar"]
+    Date["dim_date<br/>Calendrier partagé"]
+    Bar["dim_bar<br/>Colonne nom"]
+    Partie["fait_partie<br/>Une ligne par partie"]
+    Vente["fait_vente<br/>Une ligne par vente"]
+    Jeux["Somme des crédits<br/>par bar"]
+    Boissons["Somme des montants<br/>par bar"]
+    Ratio["Rapprocher par bar<br/>sur la même période"]
+
+    Borne -->|borne_key| Partie
+    Date -->|date_id| Partie
+    Date -->|date_id| Vente
+    Bar -->|bar_key| Vente
+    Partie --> Jeux --> Ratio
+    Vente --> Boissons --> Ratio
+
+    classDef fait fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+    classDef total fill:#F5E9E0,stroke:#30377F,color:#0A1047,stroke-width:2px
+    class Partie,Vente fait
+    class Ratio total

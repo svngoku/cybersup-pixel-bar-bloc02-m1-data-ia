@@ -1,0 +1,21 @@
+---
+config:
+  sequence:
+    mirrorActors: false
+    actorMargin: 34
+    messageMargin: 24
+    noteMargin: 7
+---
+sequenceDiagram
+    %% Les comptes d’exécution et le nombre total de faits sont distincts.
+    participant P as Pipeline
+    participant F as fait_partie
+    participant J as Journal de chargement
+
+    Note over P,F: Avant le lot · 3 884 faits
+    P->>F: Premier passage · lot de 80 lignes
+    F-->>P: 78 insertions · 3 962 faits
+    P->>J: 80 lues · 78 insérées
+    P->>F: Rejeu · même lot de 80 lignes
+    F-->>P: 0 insertion · 3 962 faits
+    P->>J: 80 lues · 0 insérée

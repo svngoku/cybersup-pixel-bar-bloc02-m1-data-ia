@@ -1,0 +1,9 @@
+flowchart TB
+  D["dim_date<br/>Clé : date_id<br/>Jour et mois"] ---|date_id| F["fait_partie<br/>Une ligne par partie<br/>Crédits et score"]
+  B["dim_borne<br/>Clé : borne_key<br/>Bar, jeu et genre"] ---|borne_key| F
+  J["dim_joueur<br/>Clé : joueur_key<br/>ANONYME = 0"] ---|joueur_key| F
+
+  classDef dimension fill:#E9EBFA,stroke:#30377F,color:#0A1047,stroke-width:2px
+  classDef fait fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+  class D,B,J dimension
+  class F fait
