@@ -1,0 +1,45 @@
+erDiagram
+  direction TB
+  %% Cardinalités Merise des trois liens.
+  %% Côté dimension (0,n) : une date, une borne ou un joueur peut être associé à zéro, une ou plusieurs parties.
+  %% Côté fait_partie (1,1) : une partie est rattachée à exactement une ligne de chaque dimension.
+  dim_date ||..o{ fait_partie : date_id
+  dim_borne ||..o{ fait_partie : borne_key
+  dim_joueur ||..o{ fait_partie : joueur_key
+
+  dim_date {
+    int date_id PK
+    text date
+    text jour_semaine
+    int est_weekend
+    int semaine
+    text mois
+  }
+  dim_borne {
+    int borne_key PK
+    text borne_id UK
+    text bar
+    text jeu
+    text genre
+    text editeur
+  }
+  dim_joueur {
+    int joueur_key PK "0 = ANONYME"
+    text carte UK
+    text pseudo
+    text ville
+    text niveau
+  }
+  fait_partie {
+    int date_id FK
+    int borne_key FK
+    int joueur_key FK
+    text heure
+    int credits
+    int score
+  }
+
+  classDef dimension fill:#E9EBFA,stroke:#30377F,color:#0A1047,stroke-width:2px
+  classDef fait fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+  class dim_date,dim_borne,dim_joueur dimension
+  class fait_partie fait
