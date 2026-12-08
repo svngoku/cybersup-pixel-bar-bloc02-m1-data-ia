@@ -1,0 +1,49 @@
+erDiagram
+  direction TB
+  %% Cardinalités Merise : 0 à n bornes par bar ou jeu et 1 bar et 1 jeu par borne.
+  %% 0 à n parties par borne ou joueur, 1 borne et 0 ou 1 joueur par partie.
+  bar ||..o{ borne : bar_id
+  jeu ||..o{ borne : jeu_id
+  borne ||..o{ partie : borne_id
+  joueur |o..o{ partie : carte
+
+  bar {
+    text bar_id PK
+    text nom UK
+    text adresse
+  }
+  jeu {
+    text jeu_id PK
+    text titre UK
+    int annee_sortie
+    text editeur
+    text genre
+  }
+  borne {
+    text borne_id PK
+    text bar_id FK
+    text jeu_id FK
+    text installee_le
+  }
+  joueur {
+    text carte PK
+    text pseudo
+    text ville
+    text inscription
+    text niveau
+  }
+  partie {
+    int partie_id PK
+    text borne_id FK
+    text carte FK "NULL autorisé"
+    text horodatage
+    int credits
+    int score
+  }
+
+  classDef inventaire fill:#E9EBFA,stroke:#30377F,color:#0A1047,stroke-width:2px
+  classDef central fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+  classDef expert fill:#F6E9E0,stroke:#B44810,color:#0A1047,stroke-width:2px
+  class bar,jeu inventaire
+  class borne central
+  class joueur,partie expert

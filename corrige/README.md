@@ -1,6 +1,6 @@
 # J1 · Inventaire et modèle relationnel
 
-[Ouvrir le corrigé expliqué](corrige-j1.pdf).
+[Ouvrir le corrigé expliqué](corrige-j1.pdf) · [Schéma à projeter](schema-j1.png) · [Schéma vectoriel](schema-j1.svg) · [Source Mermaid](schema-j1.mmd).
 
 Travaille dans une copie du labo étudiant. Place le dossier `corrige/` à côté de `lab.py`, puis ouvre un terminal dans le dossier qui contient `lab.py`. Pars du labo étudiant extrait et synchronisé avec `uv sync --locked`.
 
