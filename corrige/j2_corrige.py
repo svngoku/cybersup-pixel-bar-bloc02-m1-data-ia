@@ -94,7 +94,9 @@ if len(f) != len(parties):
     raise ValueError("Des parties ont perdu leur borne ou leur joueur lors de la jointure.")
 # Le fait reçoit les clés, l’heure et les mesures. Les libellés restent dans les dimensions
 # pour être réutilisés par les requêtes. SQLite vérifie aussi le rattachement au calendrier.
-f[["date_id", "heure", "borne_key", "joueur_key", "credits", "score"]].to_sql("fait_partie", db, if_exists="append", index=False)
+f[["date_id", "heure", "borne_key", "joueur_key", "credits", "score"]].to_sql(
+  "fait_partie", db, if_exists="append", index=False
+)
 db.commit()
 
 # 5. Produire les réponses attendues par le vérificateur.
