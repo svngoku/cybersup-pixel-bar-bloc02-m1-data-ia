@@ -1,6 +1,6 @@
 # J4 · ELT, rejeu et historique
 
-[Ouvrir le corrigé expliqué](corrige-j4.pdf).
+[Ouvrir le corrigé expliqué](corrige-j4.pdf) · [Schéma à projeter](schema-j4.png) · [Schéma vectoriel](schema-j4.svg) · [Source Mermaid](schema-j4.mmd).
 
 Travaille dans une copie du labo étudiant. Place le dossier `corrige/` à côté de `lab.py`, puis ouvre un terminal dans le dossier qui contient `lab.py`. Rejoue J1 puis J2. Pour observer le premier chargement, pars d’un `rendus/entrepot.db` qui vient de J2.
 

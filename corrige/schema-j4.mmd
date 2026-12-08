@@ -1,0 +1,24 @@
+---
+config:
+  sequence:
+    mirrorActors: false
+    actorMargin: 28
+    messageMargin: 20
+    noteMargin: 7
+---
+sequenceDiagram
+    participant P as Pipeline J4
+    participant S as Staging
+    participant F as Entrepôt
+    participant J as Journal
+
+    Note over P,F: Au départ · 3 884 faits dans la base de J2
+    loop Deux passages du même lot
+        P->>S: Remplace les 80 lignes brutes du lot
+        Note over S,F: executescript valide le staging avant les INSERT
+        P->>F: Ajoute les dates manquantes, puis insère les faits
+        F-->>P: 78 ajouts, puis aucun · 3 962 faits après chaque passage
+        Note over F,J: Un arrêt ici peut laisser des faits validés sans trace au journal
+        P->>J: Écrit et valide · 80 lues à chaque passage · ajouts : 78 puis 0
+        P->>F: Reconstruit l’historique des niveaux
+    end
