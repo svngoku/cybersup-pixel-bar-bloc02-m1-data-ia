@@ -1,0 +1,31 @@
+flowchart TB
+    %% Le calendrier est partagé. Chaque fait retrouve le bar par sa propre clé.
+    Bornes["dim_borne<br/>bar de la borne"]
+    Dates["dim_date<br/>2–29 novembre inclus"]
+    Bars["dim_bar<br/>nom du bar"]
+
+    Parties["fait_partie<br/>Une ligne par partie"]
+    Ventes["fait_vente<br/>Grain : une ligne de vente"]
+
+    Jeux["JEUX · Une ligne par bar<br/>Somme des crédits"]
+    Boissons["BOISSONS · Une ligne par bar<br/>Somme des montants"]
+
+    Ratio["Rapprocher par bar<br/>CA boissons ÷ CA jeux"]
+
+    Bornes -->|borne_key| Parties
+    Dates -->|date_id| Parties
+    Dates -->|date_id| Ventes
+    Bars -->|bar_key| Ventes
+    Parties --> Jeux
+    Ventes --> Boissons
+    Jeux --> Ratio
+    Boissons --> Ratio
+
+    classDef dimension fill:#FFFFFF,stroke:#30377F,color:#0A1047,stroke-width:1.5px
+    classDef fait fill:#0A1047,stroke:#30377F,color:#FFFFFF,stroke-width:2px
+    classDef agregat fill:#ECECF7,stroke:#30377F,color:#0A1047,stroke-width:1.5px
+    classDef resultat fill:#F5E9E0,stroke:#30377F,color:#0A1047,stroke-width:2px
+    class Bornes,Dates,Bars dimension
+    class Parties,Ventes fait
+    class Jeux,Boissons agregat
+    class Ratio resultat
