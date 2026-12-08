@@ -1,0 +1,28 @@
+flowchart TB
+    %% Vérification du lot officiel PIXEL BAR J3.
+    Bastille["Bastille<br/>CSV latin-1<br/>Point-virgule"]
+    Pigalle["Pigalle<br/>CSV UTF-8 · virgule"]
+    Batignolles["Batignolles<br/>JSON Lines · UTC"]
+    Commun["Contrat commun<br/>Heure de Paris · ID · types"]
+    Controle["Règles dans l’ordre<br/>Inventaire J1 · dédoublonnage"]
+    Propres["parties_nettoyees.csv<br/>3 884 chargées"]
+    Rejets["rejets.csv · quarantaine<br/>96 rejets motivés"]
+    Bilan["j3_qualite.json<br/>3 980 lues · 2,4 % de rejets"]
+
+    Bastille --> Commun
+    Pigalle --> Commun
+    Batignolles --> Commun
+    Commun --> Controle
+    Controle -->|Conforme| Propres
+    Controle -->|Premier motif| Rejets
+    Propres --> Bilan
+    Rejets --> Bilan
+
+    classDef entree fill:#EDEFF8,stroke:#9DA4CA,color:#0A1047
+    classDef traitement fill:#0A1047,stroke:#30377F,color:#FFFFFF
+    classDef utile fill:#E8F4F1,stroke:#448E7F,color:#0A1047
+    classDef quarantaine fill:#FFF2DF,stroke:#B66D24,color:#603612
+    class Bastille,Pigalle,Batignolles,Bilan entree
+    class Commun,Controle traitement
+    class Propres utile
+    class Rejets quarantaine
