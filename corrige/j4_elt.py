@@ -1,11 +1,15 @@
-"""Corrigé J4 : pipeline ELT incrémental et idempotent (staging, transformation SQL, journal)."""
+"""Corrigé J4 du chargement ELT et de l’historisation, à lancer sur une copie de J2."""
 import csv, json, os, sqlite3, sys
 from datetime import datetime
 
 BASE = os.environ.get("LAB", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 D, R = os.path.join(BASE, "donnees"), os.path.join(BASE, "rendus")
+# Le lot officiel sert de cas de référence. Un chemin en premier argument permet
+# de sélectionner un autre fichier avec le même schéma.
 FICHIER = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, "increment_2026-11-30.csv")
 
+# 1. Partir de l’entrepôt J2. Le staging conserve les champs du fichier en texte.
+# Le journal enregistre une ligne par passage arrivé à l’écriture du statut ok.
 db = sqlite3.connect(os.path.join(R, "entrepot.db"))
 db.executescript("""
 CREATE TABLE IF NOT EXISTS stg_parties (lot TEXT, horodatage TEXT, borne_id TEXT, carte_fidelite TEXT, credits TEXT, score TEXT);
@@ -14,13 +18,21 @@ CREATE TABLE IF NOT EXISTS journal_chargement (lot TEXT, debut TEXT, fin TEXT, l
 lot = os.path.basename(FICHIER)
 debut = datetime.now().isoformat(timespec="seconds")
 
-# E et L : le fichier brut arrive tel quel dans la zone de staging (on vide d'abord le lot pour pouvoir rejouer)
+# Extraire puis charger le brut dans SQLite. Remplacer les lignes du seul lot
+# courant garde les autres lots disponibles. Les deux répétitions restent en staging.
 db.execute("DELETE FROM stg_parties WHERE lot = ?", (lot,))
 with open(FICHIER, encoding="utf-8") as f:
     lignes = [(lot, r["horodatage"], r["borne_id"], r["carte_fidelite"], r["credits"], r["score"]) for r in csv.DictReader(f)]
 db.executemany("INSERT INTO stg_parties VALUES (?, ?, ?, ?, ?, ?)", lignes)
 
-# T : tout se passe en SQL, dans l'entrepôt
+# 2. Transformer dans SQLite. strftime construit la clé de jour issue
+# de l’horodatage, puis time conserve l’heure. Les dates existantes restent en place.
+# La jointure sur la borne fournit sa clé technique. La jointure gauche sur la
+# carte permet à COALESCE de retrouver la clé 0 si aucun joueur ne correspond.
+# DISTINCT retire les répétitions identiques du lot transformé. NOT EXISTS écarte
+# une clé déjà chargée, sur date, heure, borne et score.
+# Dans le mode du kit, executescript valide le staging avant ces requêtes.
+# Les faits peuvent être validés avant que la ligne du journal soit écrite.
 avant = db.execute("SELECT COUNT(*) FROM fait_partie").fetchone()[0]
 db.executescript(f"""
 INSERT OR IGNORE INTO dim_date (date_id, date, jour_semaine, est_weekend, semaine, mois)
@@ -41,18 +53,26 @@ WHERE s.lot = '{lot}'
                   WHERE f.date_id = CAST(strftime('%Y%m%d', s.horodatage) AS INTEGER) AND f.heure = time(s.horodatage)
                     AND f.borne_key = b.borne_key AND f.score = CAST(s.score AS INTEGER));
 """)
+# 3. Journaliser les compteurs. len(lignes) inclut les répétitions reçues.
+# La différence de taille de la cible mesure les insertions de ce passage.
+# Au rejeu, la cible conserve ses faits et le journal gagne une trace 80 lues, 0 insérée.
 apres = db.execute("SELECT COUNT(*) FROM fait_partie").fetchone()[0]
 db.execute("INSERT INTO journal_chargement VALUES (?, ?, ?, ?, ?, 'ok')",
            (lot, debut, datetime.now().isoformat(timespec="seconds"), len(lignes), apres - avant))
 db.commit()
 print("lot %s : %d lignes lues, %d insérées, fait_partie = %d" % (lot, len(lignes), apres - avant, apres))
 
+# Le CA se calcule sur la date de jeu et inclut les faits de J2 et du lot incrémental.
+# La première ligne du journal pour ce lot garde le compteur du premier passage.
 ca = db.execute("SELECT SUM(credits) FROM fait_partie WHERE date_id = 20261130").fetchone()[0]
 json.dump({"ca_30_novembre": ca, "lignes_inserees_premier_passage":
            db.execute("SELECT lignes_inserees FROM journal_chargement WHERE lot = ? ORDER BY rowid LIMIT 1", (lot,)).fetchone()[0]},
           open(os.path.join(R, "j4_reponses.json"), "w", encoding="utf-8"), indent=2)
 
-# Historisation des niveaux de fidélité : dimension à évolution lente de type 2
+# 4. Reconstruire l’historique de type 2 à partir des deux CSV du labo.
+# Une version initiale commence à l’inscription. Chaque changement du jeu
+# de données ouvre une nouvelle version au jour d’effet et ferme l’ancienne
+# ce même jour. Le 31 décembre 9999 représente une fin encore inconnue.
 db.executescript("""
 DROP TABLE IF EXISTS dim_joueur_historique;
 CREATE TABLE dim_joueur_historique (version_key INTEGER PRIMARY KEY, carte TEXT, niveau TEXT, date_debut TEXT, date_fin TEXT, est_courant INTEGER);
@@ -72,13 +92,21 @@ WHERE est_courant = 1 AND carte IN (SELECT carte FROM stg_changements)
   AND date_debut < (SELECT c.date_effet FROM stg_changements c WHERE c.carte = dim_joueur_historique.carte);
 """)
 db.commit()
+# La date de jeu identifie la version selon [date_debut, date_fin[. La date
+# d’effet appartient à la nouvelle version. Le filtre or s’applique à ce niveau
+# historique pour que les crédits reflètent le niveau au moment de la partie.
 ca_or = db.execute("""
 SELECT SUM(f.credits) FROM fait_partie f
 JOIN dim_joueur j ON j.joueur_key = f.joueur_key
 JOIN dim_date d ON d.date_id = f.date_id
 JOIN dim_joueur_historique h ON h.carte = j.carte AND d.date >= h.date_debut AND d.date < h.date_fin
 WHERE h.niveau = 'or'""").fetchone()[0]
-# niveau expert : chaque partie pointe vers la version du joueur valable ce jour-là (0 pour un anonyme)
+# 5. Expert. Consulter le schéma avant ALTER TABLE pour ajouter la colonne une
+# seule fois. La sous-requête corrélée retrouve la version propre à chaque fait.
+# COALESCE remplit 0 quand aucun intervalle ne correspond. Ce marqueur représente
+# les anonymes dans le labo. Contrôler que chaque fait avec carte a une seule
+# correspondance positive pour repérer les trous ou chevauchements d’intervalle.
+# L’historique est reconstruit par le script. Réattribuer les clés après chaque lot.
 cols = [r[1] for r in db.execute("PRAGMA table_info(fait_partie)")]
 if "joueur_version_key" not in cols:
     db.execute("ALTER TABLE fait_partie ADD COLUMN joueur_version_key INTEGER")
@@ -87,6 +115,8 @@ db.execute("""UPDATE fait_partie SET joueur_version_key = COALESCE((
     JOIN dim_joueur_historique h ON h.carte = j.carte AND d.date >= h.date_debut AND d.date < h.date_fin
     WHERE j.joueur_key = fait_partie.joueur_key), 0)""")
 db.commit()
+# Compléter les mesures déjà écrites, puis laisser le vérificateur contrôler
+# les réponses JSON et l’état des tables SQLite.
 rep = json.load(open(os.path.join(R, "j4_reponses.json"), encoding="utf-8"))
 rep["ca_or_historique"] = ca_or
 json.dump(rep, open(os.path.join(R, "j4_reponses.json"), "w", encoding="utf-8"), indent=2)
