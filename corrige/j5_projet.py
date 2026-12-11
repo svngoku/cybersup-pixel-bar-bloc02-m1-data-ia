@@ -38,4 +38,4 @@ rep = {"ca_boissons_total": round(q("SELECT SUM(montant) FROM fait_vente"), 2),
                    WHERE b.bar = 'Pixel Bar Pigalle' AND d.jour_semaine = 'samedi' AND f.date_id <= 20261129)"""), 2),
        "part_boissons_18h_20h_pct": round(q("SELECT 100.0 * SUM(CASE WHEN heure >= '18:00' AND heure < '20:00' THEN montant END) / SUM(montant) FROM fait_vente"), 1)}
 json.dump(rep, open(os.path.join(R, "j5_reponses.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print(q("SELECT COUNT(*) FROM fait_vente"), rep)
+print(json.dumps({"lignes_vente": q("SELECT COUNT(*) FROM fait_vente"), **rep}, ensure_ascii=False))
