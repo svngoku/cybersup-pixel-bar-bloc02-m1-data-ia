@@ -135,8 +135,8 @@ DETACH DATABASE saine;
 
 **Contrôle.** Le diagnostic renvoie **zéro ligne**. Après jointure avec `dim_date`, le 15 novembre réapparaît avec **157 parties et 449 crédits**.
 
-Si la copie contient les ventes du J5, la même date manquante rend aussi orphelines **323 lignes de vente et 3 049,50 €**. Dans la requête de diagnostic, remplace \`fait_partie\` par \`fait_vente\` et somme \`montant\`. La restauration du calendrier corrige les deux jointures.
+Si la copie contient les ventes du J5, la même date manquante rend aussi orphelines **323 lignes de vente et 3 049,50 €**. Dans la requête de diagnostic, remplace `fait_partie` par `fait_vente` et somme `montant`. La restauration du calendrier corrige les deux jointures.
 
 ## Contrôle final
 
-Après chaque réparation, \`PRAGMA foreign_key_check;\` renvoie zéro ligne. Pour la panne 1, relance aussi le regroupement par clé métier, qui vérifie les doublons entre les faits.
+Après chaque réparation, `PRAGMA foreign_key_check;` renvoie zéro ligne. Pour la panne 1, relance aussi le regroupement par clé métier, qui vérifie les doublons entre les faits.
